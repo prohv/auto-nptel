@@ -1,0 +1,38 @@
+{
+    "manifest_version": 3,
+    "name": "Auto NPTEL",
+    "version": "1.0.0",
+    "description": "Chrome extension to assist with NPTEL course assignments using Gemini AI.",
+    "permissions": [
+        "activeTab",
+        "storage"
+    ],
+    "host_permissions": [
+        "https://onlinecourses.nptel.ac.in/*",
+        "https://generativelanguage.googleapis.com/*"
+    ],
+    "action": {
+        "default_popup": "popup.html",
+        "default_icon": {
+            "48": "icons/auto-nptel-icon48.png",
+            "128": "icons/auto-nptel-icon128.png"
+        }
+    },
+    "background": {
+        "service_worker": "background.js"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "https://onlinecourses.nptel.ac.in/*"
+            ],
+            "js": [
+                "content.js"
+            ]
+        }
+    ],
+    "icons": {
+        "48": "icons/auto-nptel-icon48.png",
+        "128": "icons/auto-nptel-icon128.png"
+    }
+}
