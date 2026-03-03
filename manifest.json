@@ -5,7 +5,9 @@
     "description": "Chrome extension to assist with NPTEL course assignments using Gemini AI.",
     "permissions": [
         "activeTab",
-        "storage"
+        "storage",
+        "tabs",
+        "scripting"
     ],
     "host_permissions": [
         "https://onlinecourses.nptel.ac.in/*",
