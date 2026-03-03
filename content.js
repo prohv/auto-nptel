@@ -10,7 +10,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                 return href.includes('assessment') || href.includes('assignment');
             });
 
-        // Fetch each link to check due date
         Promise.all(candidateLinks.map(async (a) => {
             try {
                 const response = await fetch(a.href);
@@ -47,11 +46,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         const answers = request.answers;
         const questions = document.querySelectorAll('.qt-mc-question');
 
-        // Loop through questions and click the correct radio button index
         questions.forEach((qNode, index) => {
             const answerIndex = answers[index];
             if (answerIndex !== undefined && answerIndex !== null) {
-                // Find all input choices for this question (usually radio/checkbox)
                 const inputs = qNode.querySelectorAll('.gcb-mcq-choice input');
                 if (inputs[answerIndex]) {
                     inputs[answerIndex].click();
@@ -59,14 +56,11 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             }
         });
 
-        // Highlight the submit button
         const submitBtn = document.querySelector('button.gcb-button, button[type="submit"]');
         if (submitBtn) {
-            // Apply visual styling
             submitBtn.style.setProperty('border', '6px solid #FFD700', 'important');
             submitBtn.style.animation = 'pulse 2s infinite';
 
-            // Add pulse animation keyframes dynamically if not exists
             if (!document.getElementById('auto-nptel-pulse')) {
                 const style = document.createElement('style');
                 style.id = 'auto-nptel-pulse';
@@ -90,9 +84,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 });
 
 const extractQuizData = () => {
+    chrome.storage.local.set({ app_status: "Scanning for quiz questions..." });
+
     const quizGroup = document.querySelector('.qt-question-group');
     if (!quizGroup) return;
 
+    chrome.storage.local.set({ app_status: "Scraping question text and options..." });
     const questions = document.querySelectorAll('.qt-mc-question');
     const quizData = [];
 
@@ -114,12 +111,16 @@ const extractQuizData = () => {
     });
 
     if (quizData.length > 0) {
-        chrome.storage.local.set({ app_status: `Extracted ${quizData.length} questions. Forwarding to AI...` });
-        chrome.runtime.sendMessage({
-            action: 'QUIZ_DATA_EXTRACTED',
-            data: quizData
-        });
-        console.log('Extracted Quiz Data:', quizData);
+        chrome.storage.local.set({ app_status: `Formatting ${quizData.length} questions into JSON...` });
+
+        setTimeout(() => {
+            chrome.storage.local.set({ app_status: `JSON structured. Forwarding to AI...` });
+            chrome.runtime.sendMessage({
+                action: 'QUIZ_DATA_EXTRACTED',
+                data: quizData
+            });
+            console.log('Extracted Quiz Data:', quizData);
+        }, 500); 
     }
 };
 

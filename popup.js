@@ -19,18 +19,14 @@ chrome.storage.local.get(['gemini_api_key', 'app_status', 'is_processing'], (res
         status.textContent = result.app_status;
     }
 
-    // Check if we are already in the middle of scanning/processing
     if (result.is_processing) {
-        return; // Break early to avoid re-triggering the scan!
+        return;
     }
-
-    // Otherwise, begin scanning automatically
     startScan();
 });
 
 const startScan = async () => {
     const status = document.getElementById('status');
-    // Lock the state so opening popup again doesn't re-trigger
     chrome.storage.local.set({ is_processing: true, app_status: 'Scanning...' });
     status.textContent = 'Scanning...';
 
@@ -83,7 +79,6 @@ const startScan = async () => {
     });
 };
 
-// Continuously listen to background & content script status updates
 chrome.storage.onChanged.addListener((changes, namespace) => {
     if (namespace === 'local' && changes.app_status) {
         const statusEl = document.getElementById('status');

@@ -5,13 +5,13 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.type === 'GET_API_KEY') {
         chrome.storage.local.get(['gemini_api_key'], (result) => {
-            sendResponse({ apiKey: result._api_key });
+            sendResponse({ apiKey: result.gemini_api_key });
         });
         return true;
     }
 
     if (request.action === 'QUIZ_DATA_EXTRACTED') {
-        chrome.storage.local.set({ app_status: "Connecting to Gemini AI..." });
+        chrome.storage.local.set({ app_status: "Opening connection to Gemini AI..." });
 
         chrome.storage.local.get(['gemini_api_key'], async (result) => {
             if (!result.gemini_api_key) {
@@ -20,33 +20,55 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                 return;
             }
 
+            chrome.storage.local.set({ app_status: "Generating prompt parameters..." });
             const prompt = `You are an expert. I will provide a JSON list of questions and options. Return ONLY a raw JSON array of integers representing the 0-based index of the correct answer. Example: [1, 0, 3]. Data: ${JSON.stringify(request.data)}`;
 
             try {
-                // gemini-1.5-flash is highly reliable and less likely to 403 than legacy gemini-pro
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${result.gemini_api_key}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }]
-                    })
-                });
+                let response;
+                let data;
+                let maxRetries = 3;
+                let attempt = 0;
 
-                if (!response.ok) {
-                    throw new Error(`API error: ${response.status} - Could be an invalid API Key or blocked region.`);
+                while (attempt < maxRetries) {
+                    chrome.storage.local.set({ app_status: "Waiting for response from Gemini (This may take ~10 seconds)..." });
+
+                    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${result.gemini_api_key}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            generationConfig: {
+                                responseMimeType: "application/json"
+                            }
+                        })
+                    });
+
+                    if (response.status === 429) {
+                        attempt++;
+                        if (attempt >= maxRetries) {
+                            throw new Error(`API error: 429 - Rate limit reached after ${maxRetries} attempts. Slow down!`);
+                        }
+                        chrome.storage.local.set({ app_status: `Rate limited (429)! Waiting 5 seconds before retry ${attempt}/${maxRetries}...` });
+                        await new Promise(res => setTimeout(res, 5000));
+                        continue;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(`API error: ${response.status} - Could be an invalid API Key or blocked region.`);
+                    }
+
+                    data = await response.json();
+                    break;
                 }
 
-                const data = await response.json();
                 let replyText = data.candidates?.[0]?.content?.parts?.[0]?.text;
 
                 if (replyText) {
                     chrome.storage.local.set({ app_status: "Answers secured! Auto-filling...", is_processing: false });
-                    // Clean up markdown block if present
                     replyText = replyText.replace(/```json/g, '').replace(/```/g, '').trim();
                     const answerArray = JSON.parse(replyText);
                     console.log("Answers from Gemini:", answerArray);
 
-                    // Send answers back to the active tab to autofill!
                     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
                         if (tabs.length > 0) {
                             chrome.tabs.sendMessage(tabs[0].id, {
@@ -68,6 +90,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             }
         });
 
-        return true; // Needed for async sendResponse
+        return true;
     }
 });
