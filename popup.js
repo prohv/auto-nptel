@@ -26,7 +26,6 @@ document.getElementById('startScanBtn').addEventListener('click', async () => {
         const sendMessageToTab = () => {
             chrome.tabs.sendMessage(activeTab.id, { action: "SCAN_SIDEBAR" }, (response) => {
                 if (chrome.runtime.lastError) {
-                    // Script likely not injected yet, let's inject and retry
                     chrome.scripting.executeScript({
                         target: { tabId: activeTab.id },
                         files: ['content.js']
@@ -35,7 +34,6 @@ document.getElementById('startScanBtn').addEventListener('click', async () => {
                             status.textContent = 'Setup Error: ' + chrome.runtime.lastError.message;
                             return;
                         }
-                        // Retry sending the message after successful injection
                         chrome.tabs.sendMessage(activeTab.id, { action: "SCAN_SIDEBAR" }, handleResponse);
                     });
                     return;
