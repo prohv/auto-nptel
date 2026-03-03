@@ -1,11 +1,19 @@
+// Toggle Settings Panel
+document.getElementById('toggleSettings').addEventListener('click', () => {
+    const panel = document.getElementById('settingsPanel');
+    panel.classList.toggle('active');
+});
+
 document.getElementById('saveBtn').addEventListener('click', () => {
     const apiKey = document.getElementById('apiKey').value;
     chrome.storage.local.set({ gemini_api_key: apiKey }, () => {
         const status = document.getElementById('status');
+        const originalText = status.textContent;
         status.textContent = 'API Key saved!';
         setTimeout(() => {
-            status.textContent = '';
-        }, 2000);
+            status.textContent = originalText;
+            document.getElementById('settingsPanel').classList.remove('active');
+        }, 1500);
     });
 });
 
@@ -71,7 +79,7 @@ const startScan = async () => {
                     chrome.storage.local.set({ is_processing: false, app_status: 'No "Not Started" assignments found.' });
                 }
             } else {
-                chrome.storage.local.set({ is_processing: false, app_status: 'No response from page.' });
+                chrome.storage.local.set({ is_processing: false, app_status: 'Ready to Scan' });
             }
         };
 

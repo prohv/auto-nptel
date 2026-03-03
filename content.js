@@ -84,12 +84,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 });
 
 const extractQuizData = () => {
-    chrome.storage.local.set({ app_status: "Scanning for quiz questions..." });
-
     const quizGroup = document.querySelector('.qt-question-group');
     if (!quizGroup) return;
 
-    chrome.storage.local.set({ app_status: "Scraping question text and options..." });
+    chrome.storage.local.set({ app_status: "Quiz detected. Scraping questions..." });
     const questions = document.querySelectorAll('.qt-mc-question');
     const quizData = [];
 
@@ -120,7 +118,7 @@ const extractQuizData = () => {
                 data: quizData
             });
             console.log('Extracted Quiz Data:', quizData);
-        }, 500); 
+        }, 500);
     }
 };
 

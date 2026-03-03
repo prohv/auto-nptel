@@ -3,23 +3,110 @@
 
 <head>
   <title>Auto NPTEL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@700;900&display=swap" rel="stylesheet">
   <style>
-    body {
-      width: 300px;
-      padding: 1rem;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    :root {
+      --primary: #e76e37;
+      --bg: #f8f9fa;
+      --clay-shadow: 8px 8px 16px rgba(0, 0, 0, 0.1),
+        inset -8px -8px 12px rgba(0, 0, 0, 0.05),
+        inset 8px 8px 12px rgba(255, 255, 255, 0.8);
+      --clay-btn-shadow: 4px 4px 8px rgba(231, 110, 55, 0.3),
+        inset -4px -4px 6px rgba(0, 0, 0, 0.1),
+        inset 4px 4px 6px rgba(255, 255, 255, 0.3);
     }
 
-    .container {
+    body {
+      width: 320px;
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg);
+      font-family: 'Lato', sans-serif;
+      color: #333;
+    }
+
+    .clay-card {
+      background: var(--bg);
+      border-radius: 25px;
+      padding: 20px;
+      box-shadow: var(--clay-shadow);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .logo-container {
+      width: 60px;
+      height: 60px;
+      background: white;
+      border-radius: 18px;
+      box-shadow: var(--clay-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 5px;
+    }
+
+    .logo-container img {
+      width: 45px;
+      height: 45px;
     }
 
     h1 {
-      font-size: 1.2rem;
+      font-size: 1.4rem;
+      font-weight: 900;
       margin: 0;
-      color: #1a73e8;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .status-area {
+      width: 100%;
+      min-height: 60px;
+      padding: 12px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: inset 4px 4px 8px rgba(0, 0, 0, 0.05);
+      font-size: 0.9rem;
+      color: #555;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+
+    .settings-toggle {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    #toggleSettings {
+      background: none;
+      border: none;
+      color: var(--primary);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 5px;
+    }
+
+    .settings-panel {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 2px dashed #ddd;
+    }
+
+    .settings-panel.active {
+      display: flex;
     }
 
     .input-group {
@@ -28,36 +115,69 @@
       gap: 5px;
     }
 
-    input {
-      padding: 8px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
+    .input-group label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #777;
     }
 
-    button {
-      padding: 8px 16px;
-      background-color: #1a73e8;
+    input {
+      padding: 10px;
+      border: none;
+      border-radius: 12px;
+      background: #f0f2f5;
+      box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.05);
+      font-family: inherit;
+      outline: none;
+    }
+
+    button.primary-btn {
+      width: 100%;
+      padding: 12px;
+      background-color: var(--primary);
       color: white;
       border: none;
-      border-radius: 4px;
+      border-radius: 15px;
+      font-family: inherit;
+      font-weight: 900;
       cursor: pointer;
+      box-shadow: var(--clay-btn-shadow);
+      transition: transform 0.2s;
     }
 
-    button:hover {
-      background-color: #1557b0;
+    button.primary-btn:active {
+      transform: scale(0.98);
+      box-shadow: inset 4px 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    #status {
+      line-height: 1.4;
     }
   </style>
 </head>
 
 <body>
-  <div class="container">
-    <h1>Auto NPTEL</h1>
-    <div class="input-group">
-      <label for="apiKey">Gemini API Key:</label>
-      <input type="password" id="apiKey" placeholder="Enter your API key">
+  <div class="clay-card">
+    <div class="logo-container">
+      <img src="icons/auto-nptel-icon128.png" alt="Auto NPTEL">
     </div>
-    <button id="saveBtn">Save API Key</button>
-    <div id="status"></div>
+    <h1>Auto NPTEL</h1>
+
+    <div class="status-area">
+      <div id="status">Initializing...</div>
+    </div>
+
+    <div class="settings-toggle">
+      <button id="toggleSettings">API SETTINGS</button>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+      <div class="input-group">
+        <label for="apiKey">GEMINI API KEY</label>
+        <input type="password" id="apiKey" placeholder="Enter key...">
+      </div>
+      <button id="saveBtn" class="primary-btn">SAVE KEY</button>
+    </div>
   </div>
   <script src="popup.js"></script>
 </body>
