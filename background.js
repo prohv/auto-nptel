@@ -5,15 +5,17 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.type === 'GET_API_KEY') {
         chrome.storage.local.get(['gemini_api_key'], (result) => {
-            sendResponse({ apiKey: result.gemini_api_key });
+            sendResponse({ apiKey: result._api_key });
         });
         return true;
     }
 
     if (request.action === 'QUIZ_DATA_EXTRACTED') {
+        chrome.storage.local.set({ app_status: "Connecting to Gemini AI..." });
+
         chrome.storage.local.get(['gemini_api_key'], async (result) => {
             if (!result.gemini_api_key) {
-                console.error("No Gemini API key found.");
+                chrome.storage.local.set({ app_status: "Error: No Gemini API key found." });
                 sendResponse({ error: "Missing API key" });
                 return;
             }
@@ -21,7 +23,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             const prompt = `You are an expert. I will provide a JSON list of questions and options. Return ONLY a raw JSON array of integers representing the 0-based index of the correct answer. Example: [1, 0, 3]. Data: ${JSON.stringify(request.data)}`;
 
             try {
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${result.gemini_api_key}`, {
+                // gemini-1.5-flash is highly reliable and less likely to 403 than legacy gemini-pro
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${result.gemini_api_key}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -30,13 +33,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                 });
 
                 if (!response.ok) {
-                    throw new Error(`API error: ${response.status}`);
+                    throw new Error(`API error: ${response.status} - Could be an invalid API Key or blocked region.`);
                 }
 
                 const data = await response.json();
                 let replyText = data.candidates?.[0]?.content?.parts?.[0]?.text;
 
                 if (replyText) {
+                    chrome.storage.local.set({ app_status: "Answers secured! Auto-filling..." });
                     // Clean up markdown block if present
                     replyText = replyText.replace(/```json/g, '').replace(/```/g, '').trim();
                     const answerArray = JSON.parse(replyText);

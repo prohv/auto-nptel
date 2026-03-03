@@ -50,8 +50,7 @@ document.getElementById('startScanBtn').addEventListener('click', async () => {
             if (response && response.urls) {
                 const urls = response.urls;
                 if (urls.length > 0) {
-                    chrome.storage.local.set({ assignmentQueue: urls }, () => {
-                        status.textContent = `Found ${urls.length} assignments. Navigating...`;
+                    chrome.storage.local.set({ assignmentQueue: urls, app_status: `Found ${urls.length} assignments. Navigating...` }, () => {
                         chrome.tabs.update(activeTab.id, { url: urls[0] });
                     });
                 } else {
@@ -64,5 +63,15 @@ document.getElementById('startScanBtn').addEventListener('click', async () => {
 
         sendMessageToTab();
     });
+});
+
+// Continuously listen to background & content script status updates
+chrome.storage.onChanged.addListener((changes, namespace) => {
+    if (namespace === 'local' && changes.app_status) {
+        const statusEl = document.getElementById('status');
+        if (statusEl) {
+            statusEl.textContent = changes.app_status.newValue;
+        }
+    }
 });
 

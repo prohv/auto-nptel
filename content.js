@@ -114,6 +114,7 @@ const extractQuizData = () => {
     });
 
     if (quizData.length > 0) {
+        chrome.storage.local.set({ app_status: `Extracted ${quizData.length} questions. Forwarding to AI...` });
         chrome.runtime.sendMessage({
             action: 'QUIZ_DATA_EXTRACTED',
             data: quizData
