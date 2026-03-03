@@ -9,18 +9,36 @@ document.getElementById('saveBtn').addEventListener('click', () => {
     });
 });
 
-chrome.storage.local.get(['gemini_api_key'], (result) => {
+chrome.storage.local.get(['gemini_api_key', 'app_status', 'is_processing'], (result) => {
     if (result.gemini_api_key) {
         document.getElementById('apiKey').value = result.gemini_api_key;
     }
+
+    const status = document.getElementById('status');
+    if (result.app_status) {
+        status.textContent = result.app_status;
+    }
+
+    // Check if we are already in the middle of scanning/processing
+    if (result.is_processing) {
+        return; // Break early to avoid re-triggering the scan!
+    }
+
+    // Otherwise, begin scanning automatically
+    startScan();
 });
 
-document.getElementById('startScanBtn').addEventListener('click', async () => {
+const startScan = async () => {
     const status = document.getElementById('status');
+    // Lock the state so opening popup again doesn't re-trigger
+    chrome.storage.local.set({ is_processing: true, app_status: 'Scanning...' });
     status.textContent = 'Scanning...';
 
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        if (tabs.length === 0) return;
+        if (tabs.length === 0) {
+            chrome.storage.local.set({ is_processing: false, app_status: 'No active tab found.' });
+            return;
+        }
         const activeTab = tabs[0];
 
         const sendMessageToTab = () => {
@@ -31,7 +49,7 @@ document.getElementById('startScanBtn').addEventListener('click', async () => {
                         files: ['content.js']
                     }, () => {
                         if (chrome.runtime.lastError) {
-                            status.textContent = 'Setup Error: ' + chrome.runtime.lastError.message;
+                            chrome.storage.local.set({ is_processing: false, app_status: 'Setup Error: ' + chrome.runtime.lastError.message });
                             return;
                         }
                         chrome.tabs.sendMessage(activeTab.id, { action: "SCAN_SIDEBAR" }, handleResponse);
@@ -44,7 +62,7 @@ document.getElementById('startScanBtn').addEventListener('click', async () => {
 
         const handleResponse = (response) => {
             if (chrome.runtime.lastError) {
-                status.textContent = 'Error: ' + chrome.runtime.lastError.message;
+                chrome.storage.local.set({ is_processing: false, app_status: 'Error: ' + chrome.runtime.lastError.message });
                 return;
             }
             if (response && response.urls) {
@@ -54,16 +72,16 @@ document.getElementById('startScanBtn').addEventListener('click', async () => {
                         chrome.tabs.update(activeTab.id, { url: urls[0] });
                     });
                 } else {
-                    status.textContent = 'No "Not Started" assignments found.';
+                    chrome.storage.local.set({ is_processing: false, app_status: 'No "Not Started" assignments found.' });
                 }
             } else {
-                status.textContent = 'No response from page.';
+                chrome.storage.local.set({ is_processing: false, app_status: 'No response from page.' });
             }
         };
 
         sendMessageToTab();
     });
-});
+};
 
 // Continuously listen to background & content script status updates
 chrome.storage.onChanged.addListener((changes, namespace) => {

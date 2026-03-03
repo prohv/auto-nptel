@@ -40,7 +40,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                 let replyText = data.candidates?.[0]?.content?.parts?.[0]?.text;
 
                 if (replyText) {
-                    chrome.storage.local.set({ app_status: "Answers secured! Auto-filling..." });
+                    chrome.storage.local.set({ app_status: "Answers secured! Auto-filling...", is_processing: false });
                     // Clean up markdown block if present
                     replyText = replyText.replace(/```json/g, '').replace(/```/g, '').trim();
                     const answerArray = JSON.parse(replyText);
@@ -58,10 +58,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
                     sendResponse({ answers: answerArray });
                 } else {
+                    chrome.storage.local.set({ is_processing: false });
                     sendResponse({ error: "No content returned from Gemini" });
                 }
             } catch (err) {
                 console.error("Gemini API call failed:", err);
+                chrome.storage.local.set({ app_status: "Error: " + err.message, is_processing: false });
                 sendResponse({ error: err.message });
             }
         });
