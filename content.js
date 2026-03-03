@@ -23,7 +23,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                 if (dueDateEl) {
                     const dueDateStr = dueDateEl.innerText;
                     const match = dueDateStr.match(/(\d{4}-\d{2}-\d{2})(?:,\s*(\d{2}:\d{2}))?/);
-                    if (match) {  
+                    if (match) {
                         const dueTime = new Date(`${match[1]}T${match[2] || '23:59'}:00+05:30`);
                         if (Date.now() > dueTime.getTime()) {
                             return null;
@@ -40,8 +40,52 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             sendResponse({ urls: validUrls });
         });
 
-        return true;    
+        return true;
     }
+
+    if (request.action === "SET_ANSWERS" && request.answers) {
+        const answers = request.answers;
+        const questions = document.querySelectorAll('.qt-mc-question');
+
+        // Loop through questions and click the correct radio button index
+        questions.forEach((qNode, index) => {
+            const answerIndex = answers[index];
+            if (answerIndex !== undefined && answerIndex !== null) {
+                // Find all input choices for this question (usually radio/checkbox)
+                const inputs = qNode.querySelectorAll('.gcb-mcq-choice input');
+                if (inputs[answerIndex]) {
+                    inputs[answerIndex].click();
+                }
+            }
+        });
+
+        // Highlight the submit button
+        const submitBtn = document.querySelector('button.gcb-button, button[type="submit"]');
+        if (submitBtn) {
+            // Apply visual styling
+            submitBtn.style.setProperty('border', '6px solid #FFD700', 'important');
+            submitBtn.style.animation = 'pulse 2s infinite';
+
+            // Add pulse animation keyframes dynamically if not exists
+            if (!document.getElementById('auto-nptel-pulse')) {
+                const style = document.createElement('style');
+                style.id = 'auto-nptel-pulse';
+                style.innerHTML = `
+                @keyframes pulse {
+                    0% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.7); }
+                    70% { box-shadow: 0 0 0 10px rgba(255, 215, 0, 0); }
+                    100% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0); }
+                }`;
+                document.head.appendChild(style);
+            }
+
+            submitBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        sendResponse({ status: "success" });
+        return true;
+    }
+
     return true;
 });
 

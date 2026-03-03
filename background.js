@@ -41,6 +41,17 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                     replyText = replyText.replace(/```json/g, '').replace(/```/g, '').trim();
                     const answerArray = JSON.parse(replyText);
                     console.log("Answers from Gemini:", answerArray);
+
+                    // Send answers back to the active tab to autofill!
+                    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+                        if (tabs.length > 0) {
+                            chrome.tabs.sendMessage(tabs[0].id, {
+                                action: "SET_ANSWERS",
+                                answers: answerArray
+                            });
+                        }
+                    });
+
                     sendResponse({ answers: answerArray });
                 } else {
                     sendResponse({ error: "No content returned from Gemini" });
